@@ -106,6 +106,170 @@ python cli.py search-chapters --actor alice
 python cli.py search-chapters --keyword "sales"
 python cli.py search-chapters --after "2026-05-01"
 ```
+---
+
+## Complete Lifecycle Walkthrough
+
+The following example demonstrates the complete lifecycle of an AI workflow in AI Audit Shelf. It shows how individual AI actions are logged as chapters, bundled into a versioned book, updated through new editions, compared for changes, and finally exported for auditing.
+
+```text
+Create Chapters
+        │
+        ▼
+Create Book (v1)
+        │
+        ▼
+Add More Chapters
+        │
+        ▼
+Create New Edition (v2)
+        │
+        ▼
+Compare Editions
+        │
+        ▼
+Export Markdown / JSON
+        │
+        ▼
+Updated Bookshelf
+```
+
+### Step 1: Log Individual Chapters
+
+Each AI interaction is stored as an immutable **Chapter**. Chapters represent the smallest auditable unit of work.
+
+```bash
+python cli.py add-chapter "Collect customer reviews" "Fetched 2,000 reviews" --actor alice --source manual
+
+python cli.py add-chapter "Analyze customer sentiment" "82% Positive" --actor alice --source claude
+```
+
+At this point your workflow consists of two independent chapters:
+
+```
+c_001
+c_002
+```
+
+---
+
+### Step 2: Bundle Chapters into a Book
+
+Once a workflow reaches a meaningful milestone, bundle its chapters into a versioned **Book**.
+
+```bash
+python cli.py create-book "Customer Review Analysis" c_001 c_002 --feature "Review Pipeline"
+```
+
+This creates:
+
+```
+b_001 (Version 1)
+```
+
+The original chapters remain unchanged and continue to serve as immutable audit records.
+
+---
+
+### Step 3: Extend the Workflow
+
+Suppose the workflow is updated with another AI task.
+
+```bash
+python cli.py add-chapter "Generate executive summary" "Overall customer satisfaction improved" --actor alice --source claude
+```
+
+A new chapter is added:
+
+```
+c_003
+```
+
+Instead of modifying the existing Book, AI Audit Shelf creates a new edition. This preserves the complete history of the workflow while allowing future changes to be tracked and compared.
+
+---
+
+### Step 4: Create a New Edition
+
+Create a new edition that includes the additional chapter.
+
+```bash
+python cli.py new-edition b_001 --chapter-ids c_001 c_002 c_003
+```
+
+This creates:
+
+```
+b_002 (Version 2)
+```
+
+Version 2 keeps a reference to Version 1 while preserving the original book unchanged, providing a complete audit trail of workflow evolution.
+
+---
+
+### Step 5: Compare Editions
+
+Review how the workflow changed between versions.
+
+```bash
+python cli.py diff-books b_001 b_002
+```
+
+The comparison highlights:
+
+- Chapters that were retained
+- Newly added chapters
+- Removed chapters (if any)
+- Semantic prompt and result differences between matching workflow steps
+
+This makes it easy to understand how an AI workflow evolved over time.
+
+---
+
+### Step 6: Export Audit Records
+
+Export any edition for reporting or compliance purposes.
+
+```bash
+python cli.py export-book b_002 --format markdown
+
+python cli.py export-book b_002 --format json
+```
+
+- **Markdown** provides a human-readable audit report.
+- **JSON** provides a machine-readable record suitable for downstream systems.
+
+---
+
+### Step 7: View the Updated Bookshelf
+
+Display the complete library organized by feature.
+
+```bash
+python cli.py shelf
+```
+
+Example structure:
+
+```text
+Library
+└── [Review Pipeline]
+      ├── b_001 v1  Customer Review Analysis (2 chapters)
+      └── b_002 v2  Customer Review Analysis (3 chapters)
+```
+
+Both editions remain available, allowing contributors to inspect previous workflow versions at any time.
+
+---
+
+### Versioning Philosophy
+
+AI Audit Shelf follows a Git-inspired versioning model for AI workflows:
+
+- **Chapters** are immutable records of individual AI actions.
+- **Books** group related chapters into a complete workflow.
+- **New Editions** are created whenever the workflow changes, preserving previous versions instead of modifying them.
+- **The Shelf** organizes all workflow editions by feature, making it easy to browse, compare, and audit the complete history.
 
 ---
 
